@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Play, Pause, Volume2, VolumeX, Maximize, AlertCircle } from 'lucide-react';
 import { getBlogImageUrl } from '../../pages/BirthdayArticlePage';
+import { getResponsiveImageProps } from '../../utils/blogImage';
 
 /**
  * Helper to parse various video URLs (YouTube, Vimeo, direct MP4/WebM, or embed code)
@@ -110,12 +111,16 @@ export const BlogInlineImage = ({ image, caption, alt, className = '' }) => {
   return (
     <>
       <figure className={`my-6 w-full overflow-hidden rounded-2xl border border-slate-800 bg-[#0d1017] shadow-xl group ${className}`}>
-        <div className="relative overflow-hidden bg-slate-900 flex items-center justify-center">
+        <div className="relative overflow-hidden bg-slate-900 flex items-center justify-center min-h-[180px]">
           <img
             src={resolvedUrl}
+            {...getResponsiveImageProps(resolvedUrl, '(max-width: 768px) 100vw, 800px')}
             alt={displayAlt || 'Blog post illustration'}
+            width={1200}
+            height={675}
             className="w-full h-auto max-h-[550px] object-cover transition-transform duration-300 group-hover:scale-[1.01] cursor-zoom-in"
             loading="lazy"
+            decoding="async"
             onClick={() => setIsZoomed(true)}
             onError={() => setHasError(true)}
           />

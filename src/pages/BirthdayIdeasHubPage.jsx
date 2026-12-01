@@ -15,6 +15,7 @@ import {
   FALLBACK_CATEGORIES,
   slugifyCategory
 } from '../data/categoryConfig';
+import { getResponsiveImageProps } from '../utils/blogImage';
 
 const DOT_BG = 'radial-gradient(circle, rgba(255,255,255,0.08) 1px, transparent 1px)';
 
@@ -566,7 +567,13 @@ function FeaturedCard({ article }) {
           <>
             <img
               src={imageUrl}
+              {...getResponsiveImageProps(imageUrl, '(max-width: 640px) 100vw, 288px')}
               alt={article.title}
+              width={600}
+              height={400}
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
               className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
               onError={(e) => {
                 e.currentTarget.style.display = 'none';
@@ -646,8 +653,12 @@ function ArticleCard({ article, categoryVisual }) {
           <>
             <img
               src={imageUrl}
+              {...getResponsiveImageProps(imageUrl, '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 380px')}
               alt={article.title}
+              width={600}
+              height={350}
               loading="lazy"
+              decoding="async"
               className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
               onError={(e) => {
                 e.currentTarget.style.display = 'none';

@@ -81,6 +81,7 @@ const STATIC_ROUTES = [
 ];
 
 const FALLBACK_CATEGORY_SLUGS = [
+  'christmas',
   'trending-sports-hobbies',
   'specialized-pet-care',
   'audio-birthday-card',

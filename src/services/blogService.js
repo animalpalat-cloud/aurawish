@@ -16,7 +16,7 @@ function slugify(text) {
     .replace(/-+/g, '-');
 }
 
-import { PUPPY_TRAINING_CATEGORY, FALLBACK_CATEGORIES } from '../data/categoryConfig';
+import { PUPPY_TRAINING_CATEGORY, CHRISTMAS_CATEGORY, FALLBACK_CATEGORIES } from '../data/categoryConfig';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -94,6 +94,48 @@ function sanitizeCategoryId(catId, catName) {
   return null;
 }
 
+/**
+ * Ensures the "Christmas" category exists in Supabase blog_categories without creating duplicates.
+ * Falls back to CHRISTMAS_CATEGORY if offline or if insert is blocked.
+ */
+async function ensureChristmasCategory(supabase, existingCats) {
+  const hasChristmas = existingCats.some(
+    c => c.slug === CHRISTMAS_CATEGORY.slug || c.name?.toLowerCase() === CHRISTMAS_CATEGORY.name.toLowerCase()
+  );
+  if (hasChristmas) return existingCats;
+
+  try {
+    const { data: existing } = await supabase
+      .from('blog_categories')
+      .select('id, name, slug, description, subtopics')
+      .or(`slug.eq.${CHRISTMAS_CATEGORY.slug},name.ilike.${CHRISTMAS_CATEGORY.name}`)
+      .maybeSingle();
+
+    if (existing) {
+      return [...existingCats, { ...existing, subtopics: Array.isArray(existing.subtopics) ? existing.subtopics : [] }];
+    }
+
+    const { data: inserted, error: insertErr } = await supabase
+      .from('blog_categories')
+      .insert([{
+        name: CHRISTMAS_CATEGORY.name,
+        slug: CHRISTMAS_CATEGORY.slug,
+        description: CHRISTMAS_CATEGORY.description,
+        subtopics: CHRISTMAS_CATEGORY.subtopics,
+      }])
+      .select('id, name, slug, description, subtopics')
+      .single();
+
+    if (!insertErr && inserted) {
+      return [...existingCats, { ...inserted, subtopics: Array.isArray(inserted.subtopics) ? inserted.subtopics : [] }];
+    }
+  } catch (e) {
+    console.warn('Could not auto-create Christmas category in Supabase (using fallback):', e.message);
+  }
+
+  return [...existingCats, CHRISTMAS_CATEGORY];
+}
+
 export const blogService = {
   // ── Categories CRUD ───────────────────────────────────────────────────────
 
@@ -127,11 +169,12 @@ export const blogService = {
           subtopics: Array.isArray(cat.subtopics) ? cat.subtopics : [],
         }));
 
-        // Ensure Puppy Training is available even if not yet created via Admin/SQL
+        // Ensure Puppy Training & Christmas are available even if not yet created via Admin/SQL
         const hasPuppyTraining = cats.some(c => c.slug === PUPPY_TRAINING_CATEGORY.slug || c.name.toLowerCase() === PUPPY_TRAINING_CATEGORY.name.toLowerCase());
         if (!hasPuppyTraining) {
           cats = [...cats, PUPPY_TRAINING_CATEGORY];
         }
+        cats = await ensureChristmasCategory(supabase, cats);
 
         if (!error) {
           setCached(cacheKey, cats);
@@ -168,6 +211,7 @@ export const blogService = {
       if (!hasPuppyTraining) {
         allCats = [...allCats, PUPPY_TRAINING_CATEGORY];
       }
+      allCats = await ensureChristmasCategory(supabase, allCats);
 
       // 2. Fetch post counts grouped or calculate from posts
       const { data: posts, error: postError } = await supabase
@@ -437,20 +481,29 @@ export const blogService = {
 
   /** Fetch ALL posts (any status) for admin table */
   async getAllPostsAdmin(categoryId = null) {
-    const { supabase, isSupabaseConfigured } = await getSupabaseClient();
-    if (!supabase || !isSupabaseConfigured) return { data: [], error: null };
+    try {
+      const { supabase, isSupabaseConfigured } = await getSupabaseClient();
+      if (!supabase || !isSupabaseConfigured) return { data: [], error: null };
 
-    let query = supabase
-      .from('blog_posts')
-      .select('*')
-      .order('created_at', { ascending: false });
+      // Exclude the multi-megabyte 'content' column for admin list queries to prevent timeouts/endless loading
+      let query = supabase
+        .from('blog_posts')
+        .select('id, title, slug, excerpt, featured_image, category, category_id, subcategory, author, status, published_at, created_at, updated_at')
+        .order('created_at', { ascending: false });
 
-    if (categoryId && UUID_REGEX.test(categoryId)) {
-      query = query.eq('category_id', categoryId);
+      if (categoryId && UUID_REGEX.test(categoryId)) {
+        query = query.eq('category_id', categoryId);
+      }
+
+      const timeoutPromise = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('Request timed out while loading blog posts. Please try refreshing.')), 15000)
+      );
+
+      const { data, error } = await Promise.race([query, timeoutPromise]);
+      return { data: (data || []).map(normalizePost), error };
+    } catch (err) {
+      return { data: [], error: err };
     }
-
-    const { data, error } = await query;
-    return { data: (data || []).map(normalizePost), error };
   },
 
   /** Fetch a single post by id (admin) */

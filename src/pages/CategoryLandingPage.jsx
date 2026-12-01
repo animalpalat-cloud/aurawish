@@ -14,6 +14,7 @@ import {
   FALLBACK_CATEGORIES,
   slugifyCategory
 } from '../data/categoryConfig';
+import { getResponsiveImageProps } from '../utils/blogImage';
 import { BIRTHDAY_IDEAS } from '../data/birthdayIdeasData';
 
 const POSTS_PER_PAGE = 9;
@@ -557,8 +558,12 @@ function CategoryArticleCard({ article, categoryVisual }) {
           <>
             <img
               src={imageUrl}
+              {...getResponsiveImageProps(imageUrl, '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 380px')}
               alt={article.title}
+              width={600}
+              height={350}
               loading="lazy"
+              decoding="async"
               className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
               onError={e => {
                 e.currentTarget.style.display = 'none';

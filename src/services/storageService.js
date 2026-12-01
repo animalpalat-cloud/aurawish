@@ -286,19 +286,38 @@ export const storageService = {
     }
 
     try {
+      const isGif = file.type && file.type.toLowerCase() === 'image/gif';
+      let uploadPayload = file;
+      let contentType = file.type || 'image/jpeg';
+      let ext = '';
+
+      // Optimize non-GIF images to WebP (max 1400px wide, 85% quality) for fast blog loading
+      if (!isGif) {
+        try {
+          uploadPayload = await optimizeImageToBlob(file, 1400, 0.85);
+          contentType = uploadPayload.type || 'image/webp';
+          ext = contentType === 'image/webp' ? '.webp' : '.jpg';
+        } catch (optErr) {
+          console.warn('Client-side blog image optimization skipped, uploading original:', optErr.message);
+        }
+      }
+
       const timestamp = Date.now();
       const randomStr = Math.random().toString(36).substring(2, 8);
-      const sanitizedName = (file.name || 'blog-image.jpg')
+      const baseName = (file.name || 'blog-image')
         .toLowerCase()
-        .replace(/[^a-z0-9._-]/g, '_');
-      const storagePath = `posts/${timestamp}_${randomStr}_${sanitizedName}`;
+        .replace(/\.[^.]+$/, '')
+        .replace(/[^a-z0-9_-]/g, '_');
+      const origExt = (file.name || '').match(/\.[a-z0-9]+$/i)?.[0]?.toLowerCase() || '.jpg';
+      const storagePath = `posts/${timestamp}_${randomStr}_${baseName}${ext || origExt}`;
 
       if (typeof onProgress === 'function') onProgress(45);
 
       const { data, error } = await supabase.storage
         .from(BLOG_BUCKET_NAME)
-        .upload(storagePath, file, {
-          contentType: file.type || 'image/jpeg',
+        .upload(storagePath, uploadPayload, {
+          contentType,
+          cacheControl: '31536000',
           upsert: true
         });
 

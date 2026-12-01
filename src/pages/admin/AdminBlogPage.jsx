@@ -58,16 +58,25 @@ export const AdminBlogPage = () => {
     setLoading(true);
     setError('');
     try {
-      const [postsRes, catsRes] = await Promise.all([
+      const [postsResult, catsResult] = await Promise.allSettled([
         blogService.getAllPostsAdmin(),
         blogService.getCategoriesSimple()
       ]);
-      
-      if (postsRes.error) throw postsRes.error;
-      setPosts(postsRes.data || []);
-      setCategories(catsRes.data || []);
+
+      if (catsResult.status === 'fulfilled' && !catsResult.value?.error) {
+        setCategories(catsResult.value?.data || []);
+      }
+
+      if (postsResult.status === 'rejected') {
+        throw postsResult.reason;
+      }
+      if (postsResult.value?.error) {
+        throw postsResult.value.error;
+      }
+
+      setPosts(postsResult.value?.data || []);
     } catch (e) {
-      setError(e.message || 'Failed to load posts. Make sure the blog_posts table exists in Supabase.');
+      setError(e?.message || 'Failed to load posts. Make sure the blog_posts table exists in Supabase.');
     } finally {
       setLoading(false);
     }

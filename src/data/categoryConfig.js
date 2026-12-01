@@ -77,8 +77,23 @@ export const EV_CHARGER_CATEGORY = {
   ],
 };
 
+export const CHRISTMAS_CATEGORY = {
+  id: 'christmas-id',
+  name: 'Christmas',
+  slug: 'christmas',
+  description: 'Heartfelt Christmas wishes, holiday card ideas, festive messages, and celebration guides for family, friends, and loved ones.',
+  subtopics: [
+    'Christmas Wishes',
+    'Christmas Cards',
+    'Holiday Ideas',
+    'Christmas Messages',
+    'Family Celebrations'
+  ],
+};
+
 // ── Known Standard Categories for fallback & instant rendering ─────────────
 export const FALLBACK_CATEGORIES = [
+  CHRISTMAS_CATEGORY,
   EV_CHARGER_CATEGORY,
   {
     id: 'd0b498cd-43d7-4f47-ae01-5969ff85bd84',
@@ -174,6 +189,14 @@ export const FALLBACK_CATEGORIES = [
 
 // ── Visual Presets for Category Blocks & Headers ───────────────────────────
 export const CATEGORY_VISUALS = {
+  'Christmas': {
+    icon: Gift,
+    gradient: 'linear-gradient(135deg, rgba(220,38,38,0.55) 0%, rgba(17,20,30,0.95) 100%)',
+    glow: 'rgba(239,68,68,0.25)',
+    pill: 'bg-red-500/15 border-red-500/30 text-red-300',
+    arrowColor: 'text-red-400 group-hover:text-red-300',
+    accentColor: '#f87171',
+  },
   'EV Charger': {
     icon: Zap,
     gradient: 'linear-gradient(135deg, rgba(14,165,233,0.55) 0%, rgba(17,20,30,0.95) 100%)',
@@ -279,6 +302,9 @@ export function getCategoryVisual(categoryNameOrSlug) {
   const normalized = categoryNameOrSlug.toLowerCase().trim();
 
   // Keyword-based fallback matching
+  if (normalized.includes('christmas') || normalized.includes('xmas') || normalized.includes('holiday')) {
+    return CATEGORY_VISUALS['Christmas'];
+  }
   if (normalized.includes('ev') || normalized.includes('charger') || normalized.includes('electric')) {
     return CATEGORY_VISUALS['EV Charger'];
   }

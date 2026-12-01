@@ -11,6 +11,7 @@ import { PenLine, Wand2, Gift, Laptop } from 'lucide-react';
 import { applyInternalLinks, renderSectionBodyWithMedia } from '../utils/richText.jsx';
 import { BlogInlineImage, BlogInlineVideo } from '../components/blog/BlogInlineMedia';
 import { getCategoryVisual, slugifyCategory } from '../data/categoryConfig';
+import { getResponsiveImageProps } from '../utils/blogImage';
 
 // ── Category visual config ────────────────────────────────────────────────────
 const DOT_BG = 'radial-gradient(circle, rgba(255,255,255,0.08) 1px, transparent 1px)';
@@ -293,7 +294,13 @@ export const BirthdayArticlePage = ({ explicitSlug }) => {
               <>
                 <img
                   src={imageUrl}
+                  {...getResponsiveImageProps(imageUrl, '(max-width: 768px) 100vw, 896px')}
                   alt={article.featured_image_alt || article.h1 || article.title}
+                  width={1200}
+                  height={630}
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
                   className="w-full h-full object-cover"
                   onError={(e) => {
                     e.currentTarget.style.display = 'none';
