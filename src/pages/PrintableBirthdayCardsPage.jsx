@@ -195,15 +195,15 @@ export const PrintableBirthdayCardsPage = () => {
     setOpenFaq(openFaq === idx ? null : idx);
   };
 
-  // Structured Data (JSON-LD) for SEO
+  // Structured Data (JSON-LD) for SEO — BreadcrumbList is owned by <Breadcrumbs> only
   const schemaJson = {
     '@context': 'https://schema.org',
     '@graph': [
       {
         '@type': 'WebApplication',
-        '@id': 'https://birthdaywishly.com/printable-birthday-cards/#app',
+        '@id': 'https://www.birthdaywishly.com/printable-birthday-cards/#app',
         name: 'Free Printable Birthday Cards Maker',
-        url: 'https://birthdaywishly.com/printable-birthday-cards/',
+        url: 'https://www.birthdaywishly.com/printable-birthday-cards/',
         description: 'Free printable birthday card creator. Personalize names, messages, ages, and photos, preview in real time, and download print-ready 300 DPI PDF files for US Letter and A4 paper.',
         applicationCategory: 'MultimediaApplication',
         operatingSystem: 'All',
@@ -212,23 +212,6 @@ export const PrintableBirthdayCardsPage = () => {
           price: '0',
           priceCurrency: 'USD',
         },
-      },
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          {
-            '@type': 'ListItem',
-            position: 1,
-            name: 'Home',
-            item: 'https://birthdaywishly.com/',
-          },
-          {
-            '@type': 'ListItem',
-            position: 2,
-            name: 'Printable Birthday Cards',
-            item: 'https://birthdaywishly.com/printable-birthday-cards/',
-          },
-        ],
       },
       {
         '@type': 'FAQPage',

@@ -10,7 +10,12 @@ import { SUPABASE_URL } from '../supabase/client';
 import { PenLine, Wand2, Gift, Laptop } from 'lucide-react';
 import { applyInternalLinks, renderSectionBodyWithMedia } from '../utils/richText.jsx';
 import { BlogInlineImage, BlogInlineVideo } from '../components/blog/BlogInlineMedia';
-import { getCategoryVisual, slugifyCategory } from '../data/categoryConfig';
+import {
+  getCategoryVisual,
+  slugifyCategory,
+  SUBCAT_NAME_TO_SLUG,
+  PUPPY_TRAINING_SUBCATS_BY_SLUG,
+} from '../data/categoryConfig';
 import { getResponsiveImageProps } from '../utils/blogImage';
 
 // ── Category visual config ────────────────────────────────────────────────────
@@ -227,8 +232,21 @@ export const BirthdayArticlePage = ({ explicitSlug }) => {
   const catSlug = slugifyCategory(article.category || '');
   const categoryHref = isPuppyTraining ? '/puppy-training/' : (catSlug ? `/category/${catSlug}/` : '/blog/');
   const categoryLabel = article.category || 'Blog';
-  const parentCategoryHref = categoryHref;
-  const parentCategoryLabel = categoryLabel;
+
+  // Always give subcategory crumbs a real crawlable URL (never undefined).
+  let subcategoryHref = null;
+  if (article.subcategory) {
+    if (isPuppyTraining) {
+      const subSlug = SUBCAT_NAME_TO_SLUG[article.subcategory]
+        || Object.keys(PUPPY_TRAINING_SUBCATS_BY_SLUG).find(
+          (s) => PUPPY_TRAINING_SUBCATS_BY_SLUG[s]?.name === article.subcategory || s === article.subcategory
+        );
+      subcategoryHref = (subSlug && PUPPY_TRAINING_SUBCATS_BY_SLUG[subSlug]?.route)
+        || '/puppy-training/';
+    } else {
+      subcategoryHref = categoryHref;
+    }
+  }
 
   const vis = getVisual(article.category);
   const Icon = vis.icon;
@@ -249,12 +267,12 @@ export const BirthdayArticlePage = ({ explicitSlug }) => {
     ...(imageUrl ? { "image": [imageUrl] } : {}),
     "mainEntityOfPage": {
       "@type": "WebPage",
-      "@id": `https://birthdaywishly.com${canonicalPath}`
+      "@id": `https://www.birthdaywishly.com${canonicalPath}`
     },
     "publisher": {
       "@type": "Organization",
       "name": "Birthday Wishes",
-      "logo": { "@type": "ImageObject", "url": "https://birthdaywishly.com/logo.png" }
+      "logo": { "@type": "ImageObject", "url": "https://www.birthdaywishly.com/logo.png" }
     }
   };
 
@@ -279,7 +297,9 @@ export const BirthdayArticlePage = ({ explicitSlug }) => {
           items={[
             { label: 'Blog', href: '/blog/' },
             ...(categoryLabel && categoryLabel !== 'Blog' ? [{ label: categoryLabel, href: categoryHref }] : []),
-            ...(article.subcategory ? [{ label: article.subcategory, href: isPuppyTraining ? `/puppy-training/` : undefined }] : []),
+            ...(article.subcategory && subcategoryHref
+              ? [{ label: article.subcategory, href: subcategoryHref }]
+              : []),
             { label: article.title, href: canonicalPath }
           ]}
         />

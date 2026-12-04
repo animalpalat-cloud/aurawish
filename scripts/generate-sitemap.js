@@ -6,12 +6,25 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const BASE_URL = 'https://birthdaywishly.com';
+// Preferred production host (apex permanently redirects to www)
+const BASE_URL = 'https://www.birthdaywishly.com';
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || 'https://xwpnxzfnlxhghmefvhpv.supabase.co';
 const SUPABASE_ANON_KEY = process.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_DhA4Zmv2wco650SwKFwR4A_z5tqlxsG';
 
+/** Normalize path for Map keys and loc values (trailing slash except root). */
+function withTrailingSlash(pathname) {
+  if (!pathname || pathname === '/') return '/';
+  const clean = pathname.startsWith('/') ? pathname : `/${pathname}`;
+  return clean.endsWith('/') ? clean : `${clean}/`;
+}
+
+function toLoc(pathname) {
+  const pathWithSlash = withTrailingSlash(pathname);
+  return pathWithSlash === '/' ? `${BASE_URL}/` : `${BASE_URL}${pathWithSlash}`;
+}
+
 const STATIC_ROUTES = [
-  // Core Hubs
+  // Core Hubs (/birthday-ideas hub omitted — canonical hub is /blog/)
   { path: '/', priority: '1.0', changefreq: 'daily' },
   { path: '/blog', priority: '0.9', changefreq: 'daily' },
   { path: '/birthday-wishes', priority: '0.9', changefreq: 'daily' },
@@ -20,7 +33,6 @@ const STATIC_ROUTES = [
   { path: '/birthday-card-templates', priority: '0.9', changefreq: 'weekly' },
   { path: '/birthday-card-maker', priority: '0.9', changefreq: 'weekly' },
   { path: '/printable-birthday-cards', priority: '0.9', changefreq: 'daily' },
-  { path: '/birthday-ideas', priority: '0.9', changefreq: 'daily' },
 
   // Feature Pages
   { path: '/digital-birthday-cards',    priority: '0.8', changefreq: 'weekly' },
@@ -114,12 +126,15 @@ async function fetchDynamicCategories() {
 
 async function fetchDynamicBlogPosts() {
   try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/blog_posts?select=slug,category,category_id,updated_at,published_at&status=eq.published`, {
-      headers: {
-        apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-      },
-    });
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/blog_posts?select=slug,category,category_id,updated_at,published_at,robots_directive&status=eq.published`,
+      {
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        },
+      }
+    );
     if (res.ok) {
       const posts = await res.json();
       return posts || [];
@@ -128,6 +143,11 @@ async function fetchDynamicBlogPosts() {
     console.warn('Could not fetch dynamic posts from Supabase (using static routes):', e.message);
   }
   return [];
+}
+
+function isNoIndex(robotsDirective) {
+  if (!robotsDirective || typeof robotsDirective !== 'string') return false;
+  return robotsDirective.toLowerCase().includes('noindex');
 }
 
 async function generate() {
@@ -141,22 +161,24 @@ async function generate() {
 
   // 1. Static base routes
   for (const route of STATIC_ROUTES) {
-    urlMap.set(route.path, {
-      loc: `${BASE_URL}${route.path}`,
+    const key = withTrailingSlash(route.path);
+    urlMap.set(key, {
+      loc: toLoc(route.path),
       lastmod: today,
       changefreq: route.changefreq,
       priority: route.priority,
     });
   }
 
-  // 2. Dynamic Category Landing Pages (/category/[slug])
+  // 2. Dynamic Category Landing Pages (/category/[slug]/)
   const categorySlugs = new Set(FALLBACK_CATEGORY_SLUGS);
   for (const cat of dynamicCategories) {
     if (cat.slug) {
       categorySlugs.add(cat.slug);
       const catDate = (cat.updated_at || cat.created_at || today).slice(0, 10);
-      urlMap.set(`/category/${cat.slug}`, {
-        loc: `${BASE_URL}/category/${cat.slug}`,
+      const key = withTrailingSlash(`/category/${cat.slug}`);
+      urlMap.set(key, {
+        loc: toLoc(`/category/${cat.slug}`),
         lastmod: catDate,
         changefreq: 'weekly',
         priority: '0.85',
@@ -166,9 +188,10 @@ async function generate() {
 
   // Ensure all standard fallback category routes are included
   for (const slug of categorySlugs) {
-    if (!urlMap.has(`/category/${slug}`)) {
-      urlMap.set(`/category/${slug}`, {
-        loc: `${BASE_URL}/category/${slug}`,
+    const key = withTrailingSlash(`/category/${slug}`);
+    if (!urlMap.has(key)) {
+      urlMap.set(key, {
+        loc: toLoc(`/category/${slug}`),
         lastmod: today,
         changefreq: 'weekly',
         priority: '0.85',
@@ -176,21 +199,23 @@ async function generate() {
     }
   }
 
-  // 3. Dynamic Blog Articles
+  // 3. Dynamic Blog Articles (skip noindex)
   for (const post of dynamicPosts) {
-    if (post.slug) {
-      const isPuppy = post.category === 'Puppy Training' || 
-                      post.category === 'puppy-training' ||
-                      post.category_id === 'ce965e41-cd7b-45cc-8aa2-43d4ee22d5b0';
-      const postPath = isPuppy ? `/puppy-training/${post.slug}` : `/birthday-ideas/${post.slug}`;
-      const postDate = (post.updated_at || post.published_at || today).slice(0, 10);
-      urlMap.set(postPath, {
-        loc: `${BASE_URL}${postPath}`,
-        lastmod: postDate,
-        changefreq: 'weekly',
-        priority: '0.8',
-      });
-    }
+    if (!post.slug) continue;
+    if (isNoIndex(post.robots_directive)) continue;
+
+    const isPuppy = post.category === 'Puppy Training' ||
+                    post.category === 'puppy-training' ||
+                    post.category_id === 'ce965e41-cd7b-45cc-8aa2-43d4ee22d5b0';
+    const postPath = isPuppy ? `/puppy-training/${post.slug}` : `/birthday-ideas/${post.slug}`;
+    const postDate = (post.updated_at || post.published_at || today).slice(0, 10);
+    const key = withTrailingSlash(postPath);
+    urlMap.set(key, {
+      loc: toLoc(postPath),
+      lastmod: postDate,
+      changefreq: 'weekly',
+      priority: '0.8',
+    });
   }
 
   const xmlUrls = Array.from(urlMap.values()).map(u => `  <url>

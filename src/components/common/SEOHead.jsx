@@ -5,7 +5,7 @@ export const SEOHead = ({
   description,
   canonicalUrl,
   ogType = 'website',
-  ogImage = 'https://birthdaywishly.com/og-cover.jpg',
+  ogImage = 'https://www.birthdaywishly.com/og-cover.jpg',
   ogTitle,
   ogDescription,
   twitterTitle,
@@ -15,9 +15,9 @@ export const SEOHead = ({
   noIndex = false,
   robotsDirective,
 }) => {
-  // Single source of truth for the production domain.
+  // Single source of truth for the production domain (matches live preferred host).
   // All canonical URLs and og:url values are built from this constant.
-  const SITE_URL = 'https://birthdaywishly.com';
+  const SITE_URL = 'https://www.birthdaywishly.com';
 
   useEffect(() => {
     // 1. Title Tag
@@ -51,7 +51,7 @@ export const SEOHead = ({
     // 3. Open Graph Tags
     const finalOgTitle = ogTitle || formattedTitle;
     const finalOgDesc = ogDescription || description;
-    const finalOgImage = ogImage || 'https://birthdaywishly.com/og-cover.jpg';
+    const finalOgImage = ogImage || 'https://www.birthdaywishly.com/og-cover.jpg';
 
     setMeta('property', 'og:title', finalOgTitle);
     setMeta('property', 'og:description', finalOgDesc);

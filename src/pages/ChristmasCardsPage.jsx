@@ -141,17 +141,16 @@ export const ChristmasCardsPage = () => {
       <SEOHead
         title="Free Christmas Cards Online – Create & Send Personalized Cards | BirthdayWishly"
         description="Create and send breathtaking Christmas cards online for free! Choose from 100+ luxury holiday designs, add photos, music, falling snow effects, and customize with your own holiday wishes."
-        canonical="https://birthdaywishly.com/christmas-cards"
-        schema={faqSchema}
+        canonicalUrl="/christmas-cards/"
+        schemaJson={faqSchema}
       />
 
       {/* Breadcrumbs */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-2">
         <Breadcrumbs
           items={[
-            { label: 'Home', href: '/' },
-            { label: 'Templates', href: '/templates' },
-            { label: 'Christmas Cards', href: '/christmas-cards' }
+            { label: 'Templates', href: '/templates/' },
+            { label: 'Christmas Cards', href: '/christmas-cards/' }
           ]}
         />
       </div>

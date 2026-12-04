@@ -2,6 +2,8 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, Home } from 'lucide-react';
 
+const SITE_ORIGIN = 'https://www.birthdaywishly.com';
+
 const normalizeHref = (href) => {
   if (!href) return '';
   if (href === '/') return '/';
@@ -12,26 +14,34 @@ const normalizeHref = (href) => {
 export const Breadcrumbs = ({ items = [] }) => {
   if (!items || items.length === 0) return null;
 
+  // Only include ListItems that have a valid absolute item URL.
+  // Mid-list crumbs without href are kept in the visible UI but omitted from JSON-LD
+  // so Google never sees a ListItem missing the required `item` field.
+  const schemaItems = [];
+  schemaItems.push({
+    '@type': 'ListItem',
+    position: 1,
+    name: 'Home',
+    item: `${SITE_ORIGIN}/`,
+  });
+
+  let position = 2;
+  items.forEach((item) => {
+    const cleanHref = normalizeHref(item.href);
+    if (!cleanHref) return;
+    schemaItems.push({
+      '@type': 'ListItem',
+      position,
+      name: item.label,
+      item: `${SITE_ORIGIN}${cleanHref}`,
+    });
+    position += 1;
+  });
+
   const breadcrumbSchema = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    "itemListElement": [
-      {
-        "@type": "ListItem",
-        "position": 1,
-        "name": "Home",
-        "item": "https://birthdaywishly.com/"
-      },
-      ...items.map((item, index) => {
-        const cleanHref = normalizeHref(item.href);
-        return {
-          "@type": "ListItem",
-          "position": index + 2,
-          "name": item.label,
-          "item": cleanHref ? `https://birthdaywishly.com${cleanHref}` : undefined
-        };
-      })
-    ]
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: schemaItems,
   };
 
   return (

@@ -9,4 +9,4 @@ Disallow: /admin/
 Disallow: /card/
 Disallow: /view/
 
-Sitemap: https://birthdaywishly.com/sitemap.xml
+Sitemap: https://www.birthdaywishly.com/sitemap.xml
