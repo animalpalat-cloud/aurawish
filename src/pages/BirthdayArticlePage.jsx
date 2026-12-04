@@ -148,7 +148,7 @@ function mapSupabaseArticle(post) {
     featured_image_alt: post.featured_image_alt || firstSectionMedia.featured_image_alt || '',
     featured_image_caption: post.featured_image_caption || firstSectionMedia.featured_image_caption || '',
     readTime:       sections.length > 0
-                      ? `${Math.max(1, Math.ceil(sections.reduce((a, s) => a + (s.body?.length || 0), 0) / 1000))} min read`
+                      ? `${Math.max(1, Math.ceil(sections.reduce((a, s) => a + (s?.body?.length || 0), 0) / 1000))} min read`
                       : '3 min read',
     intro:          post.excerpt || '',
     sections,
@@ -367,7 +367,8 @@ export const BirthdayArticlePage = ({ explicitSlug }) => {
 
         {/* ── ARTICLE CONTENT ──────────────────────────────── */}
         <article className="space-y-4 sm:space-y-5 mb-10 sm:mb-12 w-full">
-          {article.sections.map((section, idx) => {
+          {(Array.isArray(article.sections) ? article.sections : []).map((section, idx) => {
+            if (!section || typeof section !== 'object') return null;
             const hasCustomMediaTokens = /\[\[(?:image-[1-3]|video|(?:image|img|video):)/i.test(section.body || '');
 
             return (

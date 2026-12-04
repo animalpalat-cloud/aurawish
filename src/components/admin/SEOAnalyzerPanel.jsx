@@ -40,14 +40,15 @@ export const SEOAnalyzerPanel = ({
   // Compute text statistics
   const analysis = useMemo(() => {
     // 1. Gather all article text
-    const sectionTexts = sections.map(s => stripHtml(s.body || ''));
+    const safeSections = Array.isArray(sections) ? sections.filter(Boolean) : [];
+    const sectionTexts = safeSections.map(s => stripHtml(s?.body || ''));
     const allBodyText = sectionTexts.join(' ');
     const fullArticleText = `${title} ${excerpt} ${allBodyText}`.toLowerCase();
     const wordCount = getWordCount(allBodyText) + getWordCount(excerpt);
 
     // Headings
-    const h2Count = sections.filter(s => s.h2 && s.h2.trim().length > 0).length;
-    const allHeadingsText = sections.map(s => s.h2 || '').join(' ').toLowerCase();
+    const h2Count = safeSections.filter(s => s?.h2 && typeof s.h2 === 'string' && s.h2.trim().length > 0).length;
+    const allHeadingsText = safeSections.map(s => s?.h2 || '').join(' ').toLowerCase();
 
     // Primary keyword processing
     const kw = (primaryKeyword || '').trim().toLowerCase();

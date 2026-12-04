@@ -22,7 +22,7 @@ export const TrailingSlashRedirect = () => {
       // Do not append slash if the URL points to a file with an extension
       const lastSegment = pathname.split('/').pop() || '';
       if (!lastSegment.includes('.')) {
-        navigate(`${pathname}/${search}${hash}`, { replace: true });
+        navigate(`${pathname}/${search}${hash}`, { replace: true, state: location.state });
       }
     }
   }, [location, navigate]);

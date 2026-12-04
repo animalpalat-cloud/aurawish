@@ -916,13 +916,24 @@ export const blogService = {
  */
 function normalizePost(data) {
   if (!data || typeof data !== 'object') return data;
-  const sections = Array.isArray(data.content) ? data.content : [];
+  let rawContent = data.content;
+  if (typeof rawContent === 'string') {
+    try {
+      rawContent = JSON.parse(rawContent);
+    } catch {
+      rawContent = [{ h2: '', body: rawContent }];
+    }
+  }
+  const sections = Array.isArray(rawContent)
+    ? rawContent.filter(Boolean).map(s => (typeof s === 'object' ? { ...s, h2: s.h2 || '', body: typeof s.body === 'string' ? s.body : '' } : { h2: '', body: String(s) }))
+    : [];
   const firstSec = (sections[0] && typeof sections[0] === 'object') ? sections[0] : {};
   const seo = firstSec._seo || {};
   const media = firstSec._media || data.media || {};
 
   return {
     ...data,
+    content: sections,
     primary_focus_keyword: data.primary_focus_keyword ?? seo.primary_focus_keyword ?? '',
     secondary_keywords: Array.isArray(data.secondary_keywords)
       ? data.secondary_keywords

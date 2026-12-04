@@ -9,6 +9,7 @@ import { AdminLayout } from './layouts/AdminLayout';
 import { AdminProtectedRoute } from './components/admin/AdminProtectedRoute';
 
 import { TrailingSlashRedirect } from './components/common/TrailingSlashRedirect';
+import { RouteErrorBoundary } from './components/common/RouteErrorBoundary';
 
 // ── Lazy-loaded Page Chunks ────────────────────────────────────────────────
 // Each page is split into its own JS chunk and only loaded when the user
@@ -119,8 +120,9 @@ function App() {
       <AuthProvider>
         <BrowserRouter>
           <TrailingSlashRedirect />
-          <Suspense fallback={<PageLoader />}>
-            <Routes>
+          <RouteErrorBoundary>
+            <Suspense fallback={<PageLoader />}>
+              <Routes>
               {/* Main App Layout Routes (with studio Navbar & Footer) */}
               <Route element={<MainLayout />}>
                 {/* Homepage — eagerly loaded */}
@@ -293,7 +295,8 @@ function App() {
                 />
               </Route>
             </Routes>
-          </Suspense>
+            </Suspense>
+          </RouteErrorBoundary>
         </BrowserRouter>
       </AuthProvider>
     </ToastProvider>

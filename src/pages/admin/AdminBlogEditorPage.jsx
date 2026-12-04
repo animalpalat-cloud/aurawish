@@ -201,60 +201,76 @@ export const AdminBlogEditorPage = () => {
   // Load existing post when editing
   useEffect(() => {
     if (!isEditing) return;
+    let cancelled = false;
     setLoading(true);
-    blogService.getPostById(id).then(({ data, error: err }) => {
-      if (err || !data) {
-        setError(err?.message || 'Post not found.');
-      } else {
-        const loaded = {
-          title:          data.title || '',
-          slug:           data.slug || '',
-          excerpt:        data.excerpt || '',
-          featured_image: data.featured_image || '',
-          featured_image_alt:     data.featured_image_alt || '',
-          featured_image_caption: data.featured_image_caption || '',
-          image1:         data.image1 || '',
-          image1_alt:     data.image1_alt || '',
-          image1_caption: data.image1_caption || '',
-          image2:         data.image2 || '',
-          image2_alt:     data.image2_alt || '',
-          image2_caption: data.image2_caption || '',
-          image3:         data.image3 || '',
-          image3_alt:     data.image3_alt || '',
-          image3_caption: data.image3_caption || '',
-          video:          data.video || '',
-          video_caption:  data.video_caption || '',
-          category_id:    data.category_id || '',
-          category:       data.category || '',
-          subcategory:    data.subcategory || '',
-          author:         data.author || 'Admin',
-          status:         data.status || 'draft',
-          published_at:   toInputDate(data.published_at),
-          sections:       Array.isArray(data.content) && data.content.length > 0
-                            ? data.content.map(s => ({ h2: s.h2 || '', body: s.body || '' }))
-                            : [BLANK_SECTION()],
-          // SEO
-          primary_focus_keyword: data.primary_focus_keyword || '',
-          secondary_keywords:    Array.isArray(data.secondary_keywords) ? data.secondary_keywords : [],
-          related_keywords:      Array.isArray(data.related_keywords)   ? data.related_keywords   : [],
-          seo_title:          data.seo_title || '',
-          meta_description:   data.meta_description || '',
-          canonical_url:      data.canonical_url || '',
-          robots_directive:   data.robots_directive || 'index, follow',
-          og_title:           data.og_title || '',
-          og_description:     data.og_description || '',
-          og_image:           data.og_image || '',
-          twitter_title:      data.twitter_title || '',
-          twitter_description:data.twitter_description || '',
-          twitter_image:      data.twitter_image || '',
-        };
-        setForm(loaded);
-        savedFormRef.current = JSON.stringify(loaded);
-        setIsDirty(false);
-        setSlugManual(true);
-      }
-      setLoading(false);
-    });
+    setError('');
+    blogService.getPostById(id)
+      .then(({ data, error: err }) => {
+        if (cancelled) return;
+        if (err || !data) {
+          setError(err?.message || 'Post not found.');
+        } else {
+          const safeSections = Array.isArray(data.content) && data.content.length > 0
+            ? data.content.filter(Boolean).map(s => ({
+                h2: (s && typeof s === 'object' ? s.h2 : '') || '',
+                body: (s && typeof s === 'object' && typeof s.body === 'string' ? s.body : '') || '',
+              }))
+            : [BLANK_SECTION()];
+          const loaded = {
+            title:          data.title || '',
+            slug:           data.slug || '',
+            excerpt:        data.excerpt || '',
+            featured_image: data.featured_image || '',
+            featured_image_alt:     data.featured_image_alt || '',
+            featured_image_caption: data.featured_image_caption || '',
+            image1:         data.image1 || '',
+            image1_alt:     data.image1_alt || '',
+            image1_caption: data.image1_caption || '',
+            image2:         data.image2 || '',
+            image2_alt:     data.image2_alt || '',
+            image2_caption: data.image2_caption || '',
+            image3:         data.image3 || '',
+            image3_alt:     data.image3_alt || '',
+            image3_caption: data.image3_caption || '',
+            video:          data.video || '',
+            video_caption:  data.video_caption || '',
+            category_id:    data.category_id || '',
+            category:       data.category || '',
+            subcategory:    data.subcategory || '',
+            author:         data.author || 'Admin',
+            status:         data.status || 'draft',
+            published_at:   toInputDate(data.published_at),
+            sections:       safeSections,
+            // SEO
+            primary_focus_keyword: data.primary_focus_keyword || '',
+            secondary_keywords:    Array.isArray(data.secondary_keywords) ? data.secondary_keywords : [],
+            related_keywords:      Array.isArray(data.related_keywords)   ? data.related_keywords   : [],
+            seo_title:          data.seo_title || '',
+            meta_description:   data.meta_description || '',
+            canonical_url:      data.canonical_url || '',
+            robots_directive:   data.robots_directive || 'index, follow',
+            og_title:           data.og_title || '',
+            og_description:     data.og_description || '',
+            og_image:           data.og_image || '',
+            twitter_title:      data.twitter_title || '',
+            twitter_description:data.twitter_description || '',
+            twitter_image:      data.twitter_image || '',
+          };
+          setForm(loaded);
+          savedFormRef.current = JSON.stringify(loaded);
+          setIsDirty(false);
+          setSlugManual(true);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError(err?.message || 'Failed to load blog post. Please try again.');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => { cancelled = true; };
   }, [id, isEditing]);
 
   // Auto-generate slug from title (only when not manually edited)

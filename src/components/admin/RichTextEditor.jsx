@@ -103,12 +103,16 @@ export const RichTextEditor = forwardRef(function RichTextEditor(
     quillRef.current = quill;
 
     // Initialize content
-    if (value) {
-      if (value.startsWith('<') && value.includes('>')) {
-        quill.clipboard.dangerouslyPasteHTML(value, 'silent');
-      } else {
-        // Plain text or markdown
-        quill.setText(value, 'silent');
+    const safeVal = typeof value === 'string' ? value : '';
+    if (safeVal) {
+      try {
+        if (safeVal.startsWith('<') && safeVal.includes('>')) {
+          quill.clipboard.dangerouslyPasteHTML(safeVal, 'silent');
+        } else {
+          quill.setText(safeVal, 'silent');
+        }
+      } catch {
+        quill.setText(safeVal, 'silent');
       }
     }
 
@@ -138,28 +142,35 @@ export const RichTextEditor = forwardRef(function RichTextEditor(
     const quill = quillRef.current;
     if (!quill || isUpdatingRef.current) return;
 
+    const safeValue = typeof value === 'string' ? value : '';
     const currentHtml = quill.root.innerHTML;
     const isCurrentlyEmpty = currentHtml === '<p><br></p>' || currentHtml === '<p></p>' || !currentHtml;
 
-    if (!value && isCurrentlyEmpty) return;
+    if (!safeValue && isCurrentlyEmpty) return;
 
     // Check if value is significantly different to prevent cursor jumps
-    if (value !== currentHtml && (value !== '' || !isCurrentlyEmpty)) {
-      if (value.startsWith('<') && value.includes('>')) {
-        const selection = quill.getSelection();
-        quill.clipboard.dangerouslyPasteHTML(value, 'silent');
-        if (selection) {
-          quill.setSelection(selection.index, selection.length, 'silent');
+    if (safeValue !== currentHtml && (safeValue !== '' || !isCurrentlyEmpty)) {
+      try {
+        if (safeValue.startsWith('<') && safeValue.includes('>')) {
+          const selection = quill.getSelection();
+          quill.clipboard.dangerouslyPasteHTML(safeValue, 'silent');
+          if (selection) {
+            const len = quill.getLength();
+            quill.setSelection(Math.min(selection.index, Math.max(0, len - 1)), 0, 'silent');
+          }
+        } else if (!safeValue) {
+          quill.setText('', 'silent');
+        } else {
+          // Plain text or markdown value
+          const selection = quill.getSelection();
+          quill.setText(safeValue, 'silent');
+          if (selection) {
+            const len = quill.getLength();
+            quill.setSelection(Math.min(selection.index, Math.max(0, len - 1)), 0, 'silent');
+          }
         }
-      } else if (!value) {
-        quill.setText('', 'silent');
-      } else {
-        // Plain text or markdown value
-        const selection = quill.getSelection();
-        quill.setText(value, 'silent');
-        if (selection) {
-          quill.setSelection(selection.index, selection.length, 'silent');
-        }
+      } catch {
+        // Ignore transient Quill selection/paste errors
       }
     }
   }, [value]);
