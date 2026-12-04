@@ -481,9 +481,9 @@ export const BirthdayArticlePage = ({ explicitSlug }) => {
 
         {/* Back to blog */}
         <div className="mt-10 pt-6 border-t border-slate-800/60">
-          <Link to={parentCategoryHref} className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white transition-colors group">
+          <Link to={categoryHref} className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white transition-colors group">
             <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform duration-200" />
-            Back to {parentCategoryLabel}
+            Back to {categoryLabel}
           </Link>
         </div>
       </div>
