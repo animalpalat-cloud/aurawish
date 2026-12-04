@@ -43,6 +43,8 @@ const BirthdayArticlePage      = lazy(() => import('./pages/BirthdayArticlePage'
 const CardMakerLandingPage     = lazy(() => import('./pages/CardMakerLandingPage'));
 const PrintableBirthdayCardsPage = lazy(() => import('./pages/PrintableBirthdayCardsPage'));
 const ChristmasCardsPage       = lazy(() => import('./pages/ChristmasCardsPage'));
+const CountdownHubPage         = lazy(() => import('./pages/CountdownHubPage'));
+const CountdownEventPage       = lazy(() => import('./pages/CountdownEventPage'));
 const CategoryLandingPage      = lazy(() => import('./pages/CategoryLandingPage'));
 const PuppyTrainingHubPage     = lazy(() => import('./pages/PuppyTrainingHubPage'));
 
@@ -206,6 +208,8 @@ function App() {
                 <Route path="/surprise-birthday-card" element={<CardMakerLandingPage explicitSlug="surprise-birthday-card" />} />
                 <Route path="/printable-birthday-cards" element={<PrintableBirthdayCardsPage />} />
                 <Route path="/christmas-cards" element={<ChristmasCardsPage />} />
+                <Route path="/countdown" element={<CountdownHubPage />} />
+                <Route path="/countdown/:slug" element={<CountdownEventPage />} />
 
                 {/* Birthday Ideas / Blog Hub & Article Routes */}
                 <Route path="/blog" element={<BirthdayIdeasHubPage />} />

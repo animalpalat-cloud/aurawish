@@ -18,7 +18,8 @@ import {
   LogIn,
   UserPlus,
   Printer,
-  TreePine
+  TreePine,
+  Clock
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from './Toast';
@@ -86,6 +87,7 @@ export const Navbar = () => {
   const navLinks = [
     { name: 'Home', path: '/', icon: Home },
     { name: 'Christmas Cards', path: '/christmas-cards/', icon: TreePine },
+    { name: 'Countdowns', path: '/countdown/', icon: Clock },
     { name: 'Printable Cards', path: '/printable-birthday-cards/', icon: Printer },
     { name: 'About', path: '/about/', icon: Info },
     { name: 'Blog', path: '/blog/', icon: BookOpen },

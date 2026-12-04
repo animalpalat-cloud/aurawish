@@ -2,6 +2,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { COUNTDOWN_EVENTS } from '../src/data/countdownEventsData.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -30,6 +31,7 @@ const STATIC_ROUTES = [
   { path: '/birthday-wishes', priority: '0.9', changefreq: 'daily' },
   { path: '/templates', priority: '0.9', changefreq: 'daily' },
   { path: '/christmas-cards', priority: '0.9', changefreq: 'daily' },
+  { path: '/countdown', priority: '0.9', changefreq: 'daily' },
   { path: '/birthday-card-templates', priority: '0.9', changefreq: 'weekly' },
   { path: '/birthday-card-maker', priority: '0.9', changefreq: 'weekly' },
   { path: '/printable-birthday-cards', priority: '0.9', changefreq: 'daily' },
@@ -216,6 +218,19 @@ async function generate() {
       changefreq: 'weekly',
       priority: '0.8',
     });
+  }
+
+  // 4. Evergreen Countdown Event Pages (/countdown/[slug])
+  for (const evt of COUNTDOWN_EVENTS) {
+    if (evt.published && evt.slug) {
+      const evtPath = `/countdown/${evt.slug}`;
+      urlMap.set(evtPath, {
+        loc: `${BASE_URL}${evtPath}`,
+        lastmod: today,
+        changefreq: 'daily',
+        priority: '0.85',
+      });
+    }
   }
 
   const xmlUrls = Array.from(urlMap.values()).map(u => `  <url>
